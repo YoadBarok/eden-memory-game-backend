@@ -34,6 +34,16 @@ const createFakePrisma = () => {
       },
       findUnique: async ({ where }: { where: { id: string } }) =>
         games.get(where.id) ?? null,
+      deleteMany: async ({ where }: { where: { startedAt: { lt: Date } } }) => {
+        let count = 0;
+        for (const [id, game] of games) {
+          if ((game.startedAt as Date) < where.startedAt.lt) {
+            games.delete(id);
+            count++;
+          }
+        }
+        return { count };
+      },
       updateMany: async ({ where, data }: { where: Row; data: Row }) => {
         const game = games.get(where.id as string);
         const matches =
@@ -210,6 +220,15 @@ describe('Game and score API', () => {
     await http().post(`/games/${id}/finish`).send({ attempts: 9 }).expect(201);
     db.games.get(id).finishedAt = new Date(Date.now() - 31 * 60 * 1000);
     await http().post('/score').send({ gameId: id, name: 'Eden' }).expect(400);
+  });
+
+  it('deletes game records older than a day when a new game starts', async () => {
+    const old = await startGame(4, 25 * 60 * 60);
+    const recent = await startGame(4, 23 * 60 * 60);
+    await startGame();
+    expect(db.games.has(old)).toBe(false);
+    expect(db.games.has(recent)).toBe(true);
+    expect(db.games.size).toBe(2);
   });
 
   describe('DELETE /score/:id', () => {
