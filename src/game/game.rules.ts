@@ -9,6 +9,12 @@ export const GAME_TTL_MS = 2 * 60 * 60 * 1000;
 /** A finished game must be saved to the leaderboard within this time. */
 export const SAVE_WINDOW_MS = 30 * 60 * 1000;
 export const MAX_ATTEMPTS = 10_000;
+/**
+ * Game records are deleted this long after they start. By then they can't
+ * be finished (GAME_TTL_MS) or saved (SAVE_WINDOW_MS) anymore; saved scores
+ * live in their own table and are kept.
+ */
+export const DELETE_GAMES_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export const pairsFor = (boardSize: number) => (boardSize * boardSize) / 2;
 

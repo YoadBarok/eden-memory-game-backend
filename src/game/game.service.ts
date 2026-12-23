@@ -7,7 +7,7 @@ import {
 import { GameSession } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ScoreService } from '../score/score.service';
-import { BoardSize, evaluateGame } from './game.rules';
+import { BoardSize, DELETE_GAMES_AFTER_MS, evaluateGame } from './game.rules';
 
 @Injectable()
 export class GameService {
@@ -17,12 +17,25 @@ export class GameService {
   ) {}
 
   async start(boardSize: BoardSize) {
+    await this.deleteOldGames();
     // Timestamps come from the app clock (not the DB's) so start and finish
     // are measured the same way.
     const game = await this.prisma.gameSession.create({
       data: { boardSize, startedAt: new Date() },
     });
     return { id: game.id };
+  }
+
+  /**
+   * Housekeeping on each new game instead of a scheduled job: drops game
+   * records that can no longer be finished or saved.
+   */
+  private async deleteOldGames() {
+    await this.prisma.gameSession.deleteMany({
+      where: {
+        startedAt: { lt: new Date(Date.now() - DELETE_GAMES_AFTER_MS) },
+      },
+    });
   }
 
   async finish(id: string, attempts: number) {
