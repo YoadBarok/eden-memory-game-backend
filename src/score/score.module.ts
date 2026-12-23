@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ScoreService } from './score.service';
 import { ScoreController } from './score.controller';
-import { PrismaService } from 'src/prisma.service';
 
 @Module({
   controllers: [ScoreController],
-  providers: [ScoreService, PrismaService],
+  providers: [ScoreService],
+  exports: [ScoreService],
 })
 export class ScoreModule {}
