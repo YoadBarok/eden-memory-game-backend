@@ -197,7 +197,7 @@ describe('Game and score API', () => {
     await http().post(`/games/${id}/finish`).send({ attempts: 9 }).expect(201);
     const rude = await http()
       .post('/score')
-      .send({ gameId: id, name: 'kurva' })
+      .send({ gameId: id, name: 'sh1t' })
       .expect(400);
     expect(rude.body.message).toBe('Please choose a friendlier name 🙂');
 

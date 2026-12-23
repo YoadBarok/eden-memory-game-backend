@@ -14,114 +14,18 @@ const englishMatcher = new RegExpMatcher({
 });
 
 /**
- * Extra words in the languages the family uses. Written as they look after
- * normalize() (lowercase, no accents or Hebrew vowel marks, final letters
- * replaced, repeated letters collapsed). Extend freely.
+ * Also catches words split up with spaces or dots ("f.u.c.k", "s h i t").
+ * Accents are removed first so "fúck" is caught too.
  */
-const BLOCKED_WORDS = [
-  // Hebrew
-  'זונה',
-  'בנזונה',
-  'שרמוטה',
-  'שרמוטות',
-  'מניאק',
-  'כוס',
-  'כוסית',
-  'כוסאמק',
-  'זינ',
-  'זיונ',
-  'מזדיינ',
-  'תזדיינ',
-  'חרא',
-  'מטומטמ',
-  'אידיוט',
-  'דביל',
-  'קוקסינל',
-  // Hebrew slang in Latin letters
-  'zona',
-  'sharmuta',
-  'sharmouta',
-  'manyak',
-  'maniak',
-  'kus',
-  'kusit',
-  'kusemek',
-  'kusamak',
-  // Czech
-  'kurva',
-  'kurvo',
-  'pica',
-  'picus',
-  'curak',
-  'kokot',
-  'hovno',
-  'prdel',
-  'zmrd',
-  'mrdat',
-  'mrdka',
-  'sukat',
-  'debil',
-  'kreten',
-  'buzna',
-  'buzerant',
-  'cigos',
-  // Other
-  'idiot',
-  'hitler',
-  'nazi',
-];
-
-const LEET: Record<string, string> = {
-  '0': 'o',
-  '1': 'i',
-  '3': 'e',
-  '4': 'a',
-  '5': 's',
-  '7': 't',
-  '@': 'a',
-  $: 's',
-};
-
-const HEBREW_FINAL_LETTERS: Record<string, string> = {
-  ך: 'כ',
-  ם: 'מ',
-  ן: 'נ',
-  ף: 'פ',
-  ץ: 'צ',
-};
-
-const normalize = (text: string) =>
-  text
+const joinedUp = (name: string) =>
+  name
     .normalize('NFKD')
-    .replace(/\p{M}/gu, '') // accents and Hebrew vowel marks
-    .toLowerCase()
-    .replace(/[013457@$]/g, (c) => LEET[c])
-    .replace(/[ךםןףץ]/g, (c) => HEBREW_FINAL_LETTERS[c])
-    .replace(/(.)\1+/gu, '$1'); // "kurrrva" -> "kurva"
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 
-const BLOCKED = BLOCKED_WORDS.map(normalize);
-/**
- * Short words are only matched as whole words, so harmless names that
- * happen to contain them (e.g. "Markus" containing "kus") stay allowed.
- */
-const MIN_SUBSTRING_LENGTH = 5;
-
-export const isNameAllowed = (name: string) => {
-  if (englishMatcher.hasMatch(name)) return false;
-
-  const normalized = normalize(name);
-  if (englishMatcher.hasMatch(normalized)) return false;
-
-  const words = normalized.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  // Also catch words split up with spaces or dots, like "k.u.r.v.a".
-  const compact = words.join('');
-  if (englishMatcher.hasMatch(compact)) return false;
-  return !BLOCKED.some(
-    (blocked) =>
-      words.includes(blocked) ||
-      (blocked.length >= MIN_SUBSTRING_LENGTH && compact.includes(blocked)),
-  );
-};
+/** English profanity check. */
+export const isNameAllowed = (name: string) =>
+  !englishMatcher.hasMatch(name) && !englishMatcher.hasMatch(joinedUp(name));
 
 /** Max characters (code points, as Postgres counts them). */
 export const MAX_NAME_LENGTH = 15;

@@ -30,26 +30,8 @@ describe('isNameAllowed', () => {
     'sh1t',
     'b1tch',
     'f.u.c.k',
-    // Czech
-    'kurva',
-    'KURVAAA',
-    'k u r v a',
-    'píča',
-    'čurák',
-    'ty kokote',
-    'zmrd',
-    // Hebrew
-    'זונה',
-    'בן זונה',
-    'בןזונה',
-    'שַׁרְמוּטָה',
-    'כוס',
-    'מניאק',
-    'zona',
-    'sharmuta',
-    // Other
-    'hitler',
-    'Hitler123',
+    's h i t',
+    'fúck',
   ])('blocks %s', (name) => {
     expect(isNameAllowed(name)).toBe(false);
   });
@@ -69,7 +51,7 @@ describe('cleanName', () => {
     expect(cleanName('   ')).toMatchObject({ ok: false });
     expect(cleanName('Eden\u0000')).toMatchObject({ ok: false });
     expect(cleanName('\u202Eneded')).toMatchObject({ ok: false });
-    expect(cleanName('kurva')).toEqual({
+    expect(cleanName('fuck')).toEqual({
       ok: false,
       reason: 'Please choose a friendlier name 🙂',
     });

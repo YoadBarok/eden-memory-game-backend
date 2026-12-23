@@ -18,7 +18,7 @@ For local development clone the repo, create a postgresql DB and provide its com
 ## Leaderboard protection
 
 - **Scores are computed on the server.** The client can't send a score, only a game id. The server measures the game's duration itself, rejects impossible results (fewer attempts than pairs, faster than 0.25 s per card, older than 2 hours) and accepts one save per game, within 30 minutes.
-- **Names are filtered** (`src/score/name-filter.ts`): English profanity via the `obscenity` library (including tricks like `sh1t` or `f.u.c.k`), plus a list of Hebrew and Czech words. Add words to `BLOCKED_WORDS` as needed.
+- **Names are filtered** (`src/score/name-filter.ts`) for English profanity with the `obscenity` library, including tricks like `sh1t`, `fuuuck` or `f.u.c.k`.
 - **Removing an entry** that slips through:
 
   ```sh
