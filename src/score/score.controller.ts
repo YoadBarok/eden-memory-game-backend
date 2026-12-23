@@ -1,14 +1,25 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { AdminTokenGuard } from '../common/admin-token.guard';
+import { CreateScoreDto } from './dto/create-score.dto';
 import { ScoreService } from './score.service';
-import { Prisma } from '@prisma/client';
 
 @Controller('score')
 export class ScoreController {
   constructor(private readonly scoreService: ScoreService) {}
 
   @Post()
-  create(@Body() createScoreInput: Prisma.ScoreCreateInput) {
-    return this.scoreService.create(createScoreInput);
+  create(@Body() createScoreDto: CreateScoreDto) {
+    return this.scoreService.create(createScoreDto);
   }
 
   @Get()
@@ -23,9 +34,17 @@ export class ScoreController {
 
   @Get(':boardSize/:value')
   getRank(
-    @Param('value') value: string,
-    @Param('boardSize') boardSize: string,
+    @Param('boardSize', ParseIntPipe) boardSize: number,
+    @Param('value', ParseIntPipe) value: number,
   ) {
-    return this.scoreService.getRank(+boardSize, +value);
+    return this.scoreService.getRank(boardSize, value);
+  }
+
+  /** Moderation: remove a leaderboard entry. Needs the x-admin-token header. */
+  @Delete(':id')
+  @HttpCode(204)
+  @UseGuards(AdminTokenGuard)
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.scoreService.remove(id);
   }
 }

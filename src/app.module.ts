@@ -1,15 +1,14 @@
-import { Module, NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ScoreModule } from './score/score.module';
+import { GameModule } from './game/game.module';
 import { ImagesModule } from './images/images.module';
-import { PrismaService } from './prisma.service';
+import { PrismaModule } from './prisma.module';
+import { ScoreModule } from './score/score.module';
 
 @Module({
-  imports: [ScoreModule, ImagesModule],
+  imports: [PrismaModule, ScoreModule, GameModule, ImagesModule],
   controllers: [AppController],
-  providers: [AppService, PrismaService],
+  providers: [AppService],
 })
-export class AppModule implements NestModule {
-  configure() {}
-}
+export class AppModule {}

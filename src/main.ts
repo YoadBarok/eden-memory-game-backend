@@ -1,14 +1,10 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const corsOptions: CorsOptions = {
-    origin: process.env.FRONTEND_URL,
-    methods: ['GET', 'POST'],
-  };
-  app.enableCors(corsOptions);
+  configureApp(app);
   await app.listen(8080);
 }
 bootstrap();
