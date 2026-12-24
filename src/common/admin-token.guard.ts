@@ -5,8 +5,8 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+import { matchesSecret } from './secrets';
 
 /** Allows the request only with `x-admin-token` equal to ADMIN_TOKEN. */
 @Injectable()
@@ -16,13 +16,8 @@ export class AdminTokenGuard implements CanActivate {
     if (!expected) {
       throw new ForbiddenException('Admin access is not configured');
     }
-    const given = context
-      .switchToHttp()
-      .getRequest<Request>()
-      .header('x-admin-token');
-    const a = Buffer.from(given ?? '');
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    const request = context.switchToHttp().getRequest<Request>();
+    if (!matchesSecret(request.header('x-admin-token'), expected)) {
       throw new UnauthorizedException();
     }
     return true;

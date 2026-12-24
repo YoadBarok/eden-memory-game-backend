@@ -14,6 +14,10 @@ For local development clone the repo, create a postgresql DB and provide its com
 | `POST /score`            | `{ gameId, name }`. Saves a finished game to the leaderboard, once                                   |
 | `GET /score/top-ten`     | Top 10 per board size                                                                                |
 | `DELETE /score/:id`      | Removes a leaderboard entry. Needs the `x-admin-token` header (see below)                            |
+| `GET /photos`            | Family photo ids. Needs `x-family-code` (or the admin token)                                         |
+| `GET /photos/:id`        | One family photo. Needs `x-family-code` (or the admin token)                                         |
+| `POST /photos`           | Uploads a photo (multipart field `photo`, JPEG/PNG/WebP, max 2 MB, max 100 photos). Admin token      |
+| `DELETE /photos/:id`     | Removes a photo. Admin token                                                                         |
 
 ## Leaderboard protection
 
@@ -27,6 +31,15 @@ For local development clone the repo, create a postgresql DB and provide its com
   ```
 
   The ids are in `GET /score/top-ten`. Set `ADMIN_TOKEN` in the Vercel project; without it, deleting is disabled.
+
+## Family photos
+
+Photos live in a **private** Vercel Blob store (`eden-family-photos`, connected to this project, which sets `BLOB_READ_WRITE_TOKEN`). They have no public URL: the API serves them only with the family code.
+
+- `FAMILY_CODE`: for viewing. Each phone enters it once in the game.
+- `ADMIN_TOKEN`: for uploading and deleting, in the game's photo manager (`/#/photos`).
+
+With neither set, the photo endpoints are disabled.
 
 ## Database (Prisma 8)
 
