@@ -30,3 +30,6 @@ export type FinishedGame = {
   seconds: number;
   score: number;
 };
+
+/** A family as the app uses it; the code hashes stay in the database layer. */
+export type FamilyRecord = { id: string; name: string; createdAt: Date };

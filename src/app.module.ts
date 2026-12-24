@@ -3,6 +3,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { GameModule } from './game/game.module';
 import { ImagesModule } from './images/images.module';
+import { FamiliesModule } from './families/families.module';
 import { PhotosModule } from './photos/photos.module';
 import { DatabaseModule } from './database/database.module';
 import { ScoreModule } from './score/score.module';
@@ -14,6 +15,7 @@ import { ScoreModule } from './score/score.module';
     GameModule,
     ImagesModule,
     PhotosModule,
+    FamiliesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

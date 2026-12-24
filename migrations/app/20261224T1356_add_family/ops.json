@@ -1,0 +1,149 @@
+[
+  {
+    "id": "table.Family",
+    "label": "Create table \"Family\"",
+    "summary": "Creates table \"Family\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Family"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Family\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Family\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Family\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Family\"",
+        "sql": "CREATE TABLE \"public\".\"Family\" (\n  \"adminCodeHash\" character(64) NOT NULL,\n  \"createdAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(40) NOT NULL,\n  \"viewCodeHash\" character(64) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Family\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Family\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Family\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Family.Family_adminCodeHash_key",
+    "label": "Create index \"Family_adminCodeHash_key\" on \"Family\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Family_adminCodeHash_key",
+        "table": "Family"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Family_adminCodeHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Family_adminCodeHash_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Family_adminCodeHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Family_adminCodeHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Family_adminCodeHash_key\" ON \"public\".\"Family\" (\"adminCodeHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Family_adminCodeHash_key\" exists on \"Family\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Family_adminCodeHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"Family\"",
+          "btree",
+          "[\"adminCodeHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Family.Family_viewCodeHash_key",
+    "label": "Create index \"Family_viewCodeHash_key\" on \"Family\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Family_viewCodeHash_key",
+        "table": "Family"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Family_viewCodeHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Family_viewCodeHash_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Family_viewCodeHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Family_viewCodeHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"Family_viewCodeHash_key\" ON \"public\".\"Family\" (\"viewCodeHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Family_viewCodeHash_key\" exists on \"Family\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Family_viewCodeHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"Family\"",
+          "btree",
+          "[\"viewCodeHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  }
+]

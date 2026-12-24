@@ -30,3 +30,15 @@ model GameSession {
   /// A finished game can be saved to the leaderboard only once.
   saved      Boolean   @default(false)
 }
+
+/// A family with its own private photo set. Created by the owner only.
+/// Codes are stored as SHA-256 hashes, never in plain text.
+model Family {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @db.VarChar(40)
+  /// For viewing the photos (entered once per phone).
+  viewCodeHash  String   @unique @db.Char(64)
+  /// For the family's photo manager (upload and delete).
+  adminCodeHash String   @unique @db.Char(64)
+  createdAt     DateTime @default(now())
+}
