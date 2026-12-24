@@ -3,7 +3,12 @@
  * TEST_DATABASE_URL pointing at an empty, migrated test database
  * (`npx prisma db migrate --db "$TEST_DATABASE_URL"`). Tables are wiped.
  */
-import { createDatabase, Database, DatabaseService } from './database.service';
+import {
+  createDatabase,
+  Database,
+  DatabaseService,
+  sslFor,
+} from './database.service';
 import { GameRepository } from './game.repository';
 import { ScoreRepository } from './score.repository';
 
@@ -12,17 +17,18 @@ if (!url) throw new Error('Set TEST_DATABASE_URL to run the database tests');
 
 describe('repositories (real database)', () => {
   let db: Database;
+  let close: () => Promise<void>;
   let games: GameRepository;
   let scores: ScoreRepository;
 
   beforeAll(async () => {
-    db = await createDatabase(url);
+    ({ db, close } = await createDatabase(url));
     const service = { db } as DatabaseService;
     games = new GameRepository(service);
     scores = new ScoreRepository(service);
   });
 
-  afterAll(() => db.close());
+  afterAll(() => close());
 
   beforeEach(async () => {
     await db.execute(
@@ -44,6 +50,16 @@ describe('repositories (real database)', () => {
       });
     }
   };
+
+  it('uses SSL for remote databases only', () => {
+    expect(sslFor('postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/db')).toBe(
+      true,
+    );
+    expect(sslFor('postgresql://u:p@localhost:5432/test')).toBe(false);
+    expect(
+      sslFor('postgresql://u:p@db.example.com/db?sslmode=disable'),
+    ).toBeUndefined();
+  });
 
   it('creates and finds games', async () => {
     const startedAt = minutesAgo(1);
