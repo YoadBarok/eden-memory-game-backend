@@ -1,0 +1,117 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.GameSession",
+    "label": "Create table \"GameSession\"",
+    "summary": "Creates table \"GameSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "GameSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GameSession\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GameSession\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"GameSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GameSession\"",
+        "sql": "CREATE TABLE \"public\".\"GameSession\" (\n  \"attempts\" int4,\n  \"boardSize\" int4 NOT NULL,\n  \"finishedAt\" timestamp(3),\n  \"id\" uuid NOT NULL,\n  \"saved\" bool DEFAULT false NOT NULL,\n  \"score\" int4,\n  \"seconds\" int4,\n  \"startedAt\" timestamp(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GameSession\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"GameSession\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"GameSession\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Score",
+    "label": "Create table \"Score\"",
+    "summary": "Creates table \"Score\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Score"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Score\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Score\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Score\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Score\"",
+        "sql": "CREATE TABLE \"public\".\"Score\" (\n  \"boardSize\" int4 NOT NULL,\n  \"createdAt\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"name\" character varying(15) NOT NULL,\n  \"updatedAt\" timestamp(3) NOT NULL,\n  \"value\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Score\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Score\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Score\""
+        }
+      }
+    ]
+  }
+]

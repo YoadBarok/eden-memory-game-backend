@@ -4,43 +4,33 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GameSession } from '@prisma/client';
-import { PrismaService } from '../prisma.service';
+import { GameRepository } from '../database/game.repository';
+import { GameRecord } from '../database/records';
 import { ScoreService } from '../score/score.service';
 import { BoardSize, DELETE_GAMES_AFTER_MS, evaluateGame } from './game.rules';
 
 @Injectable()
 export class GameService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly games: GameRepository,
     private readonly scoreService: ScoreService,
   ) {}
 
   async start(boardSize: BoardSize) {
-    await this.deleteOldGames();
+    // Housekeeping on each new game instead of a scheduled job: drops game
+    // records that can no longer be finished or saved.
+    await this.games.deleteStartedBefore(
+      new Date(Date.now() - DELETE_GAMES_AFTER_MS),
+    );
     // Timestamps come from the app clock (not the DB's) so start and finish
     // are measured the same way.
-    const game = await this.prisma.gameSession.create({
-      data: { boardSize, startedAt: new Date() },
-    });
+    const game = await this.games.create(boardSize, new Date());
     return { id: game.id };
-  }
-
-  /**
-   * Housekeeping on each new game instead of a scheduled job: drops game
-   * records that can no longer be finished or saved.
-   */
-  private async deleteOldGames() {
-    await this.prisma.gameSession.deleteMany({
-      where: {
-        startedAt: { lt: new Date(Date.now() - DELETE_GAMES_AFTER_MS) },
-      },
-    });
   }
 
   async finish(id: string, attempts: number) {
     const now = new Date();
-    const game = await this.prisma.gameSession.findUnique({ where: { id } });
+    const game = await this.games.findById(id);
     if (!game) throw new NotFoundException('Game not found');
     if (game.finishedAt) return this.finishedResult(game, attempts);
 
@@ -52,20 +42,16 @@ export class GameService {
     if (result.ok === false) throw new BadRequestException(result.reason);
 
     // Conditional update so two simultaneous requests can't both finish it.
-    const { count } = await this.prisma.gameSession.updateMany({
-      where: { id, finishedAt: null },
-      data: {
-        finishedAt: now,
-        attempts,
-        seconds: result.seconds,
-        score: result.score,
-      },
+    const finished = await this.games.finish(id, {
+      finishedAt: now,
+      attempts,
+      seconds: result.seconds,
+      score: result.score,
     });
-    if (count === 0) {
+    if (!finished) {
       // Finished by a parallel request in the meantime.
-      const latest = await this.prisma.gameSession.findUnique({
-        where: { id },
-      });
+      const latest = await this.games.findById(id);
+      if (!latest) throw new NotFoundException('Game not found');
       return this.finishedResult(latest, attempts);
     }
 
@@ -81,8 +67,12 @@ export class GameService {
    * Finishing is idempotent: repeating it (a retry, or React running an
    * effect twice) returns the stored result. Different attempts are refused.
    */
-  private finishedResult(game: GameSession, attempts: number) {
-    if (game.attempts !== attempts) {
+  private finishedResult(game: GameRecord, attempts: number) {
+    if (
+      game.attempts !== attempts ||
+      game.score === null ||
+      game.seconds === null
+    ) {
       throw new ConflictException('This game is already finished');
     }
     return this.withRank(game.boardSize, game.score, game.seconds, attempts);

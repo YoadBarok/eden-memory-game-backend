@@ -1,92 +1,100 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
-import { PrismaService } from './prisma.service';
+import { DatabaseService } from './database/database.service';
+import { GameRepository } from './database/game.repository';
+import { FinishedGame, GameRecord, ScoreRecord } from './database/records';
+import { ScoreRepository } from './database/score.repository';
 
-type Row = Record<string, unknown>;
-
-/** Just enough of PrismaService, kept in memory. */
-const createFakePrisma = () => {
-  const games = new Map<string, Row>();
-  const scores: Row[] = [];
+/** In-memory stand-ins for the repositories (real-database tests: *.db-spec.ts). */
+const createFakeDb = () => {
+  const games = new Map<string, GameRecord>();
+  const scores: ScoreRecord[] = [];
   let nextScoreId = 1;
 
-  const fake = {
-    games,
-    scores,
-    gameSession: {
-      create: async ({ data }: { data: Row }) => {
-        const game = {
-          id: randomUUID(),
-          finishedAt: null,
-          attempts: null,
-          seconds: null,
-          score: null,
-          saved: false,
-          ...data,
-        };
-        games.set(game.id, game);
-        return game;
-      },
-      findUnique: async ({ where }: { where: { id: string } }) =>
-        games.get(where.id) ?? null,
-      deleteMany: async ({ where }: { where: { startedAt: { lt: Date } } }) => {
-        let count = 0;
-        for (const [id, game] of games) {
-          if ((game.startedAt as Date) < where.startedAt.lt) {
-            games.delete(id);
-            count++;
-          }
-        }
-        return { count };
-      },
-      updateMany: async ({ where, data }: { where: Row; data: Row }) => {
-        const game = games.get(where.id as string);
-        const matches =
-          game && Object.entries(where).every(([k, v]) => game[k] === v);
-        if (!matches) return { count: 0 };
-        Object.assign(game, data);
-        return { count: 1 };
-      },
+  const gameRepository: Partial<GameRepository> = {
+    create: async (boardSize, startedAt) => {
+      const game: GameRecord = {
+        id: randomUUID(),
+        boardSize,
+        startedAt,
+        finishedAt: null,
+        attempts: null,
+        seconds: null,
+        score: null,
+        saved: false,
+      };
+      games.set(game.id, game);
+      return { ...game };
     },
-    score: {
-      create: async ({ data }: { data: Row }) => {
-        const score = { id: nextScoreId++, ...data };
-        scores.push(score);
-        return score;
-      },
-      delete: async ({ where }: { where: { id: number } }) => {
-        const index = scores.findIndex((s) => s.id === where.id);
-        if (index === -1) {
-          throw new Prisma.PrismaClientKnownRequestError('Not found', {
-            code: 'P2025',
-            clientVersion: 'test',
-          });
-        }
-        return scores.splice(index, 1)[0];
-      },
-      findMany: async () => scores,
+    findById: async (id) => {
+      const game = games.get(id);
+      return game ? { ...game } : null;
     },
-    $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(fake),
-    // getRank: no scores in the "database" means rank 1.
-    $queryRaw: async () => [],
+    finish: async (id, result: FinishedGame) => {
+      const game = games.get(id);
+      if (!game || game.finishedAt) return false;
+      Object.assign(game, result);
+      return true;
+    },
+    deleteStartedBefore: async (cutoff) => {
+      let count = 0;
+      for (const [id, game] of games) {
+        if (game.startedAt < cutoff) {
+          games.delete(id);
+          count++;
+        }
+      }
+      return count;
+    },
   };
-  return fake;
+
+  const scoreRepository: Partial<ScoreRepository> = {
+    saveGameScore: async (gameId, data) => {
+      const game = games.get(gameId);
+      if (!game || game.saved) return null;
+      game.saved = true;
+      const now = new Date();
+      const score = {
+        id: nextScoreId++,
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+      };
+      scores.push(score);
+      return score;
+    },
+    deleteById: async (id) => {
+      const index = scores.findIndex((s) => s.id === id);
+      if (index === -1) return false;
+      scores.splice(index, 1);
+      return true;
+    },
+    findAll: async () => scores,
+    findTopTenPerBoard: async () => [],
+    countHigher: async (boardSize, value) =>
+      scores.filter((s) => s.boardSize === boardSize && s.value > value).length,
+  };
+
+  return { games, scores, gameRepository, scoreRepository };
 };
 
 describe('Game and score API', () => {
   let app: INestApplication;
-  let db: ReturnType<typeof createFakePrisma>;
+  let db: ReturnType<typeof createFakeDb>;
 
   beforeEach(async () => {
-    db = createFakePrisma();
+    db = createFakeDb();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService)
-      .useValue(db)
+      .overrideProvider(DatabaseService)
+      .useValue({})
+      .overrideProvider(GameRepository)
+      .useValue(db.gameRepository)
+      .overrideProvider(ScoreRepository)
+      .useValue(db.scoreRepository)
       .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -106,7 +114,7 @@ describe('Game and score API', () => {
       .post('/games')
       .send({ boardSize })
       .expect(201);
-    db.games.get(body.id).startedAt = new Date(Date.now() - secondsAgo * 1000);
+    db.games.get(body.id)!.startedAt = new Date(Date.now() - secondsAgo * 1000);
     return body.id as string;
   };
 
@@ -180,7 +188,7 @@ describe('Game and score API', () => {
       .post(`/games/${id}/finish`)
       .send({ attempts: 9 })
       .expect(201);
-    db.games.get(id).startedAt = new Date(Date.now() - 999_000);
+    db.games.get(id)!.startedAt = new Date(Date.now() - 999_000);
     const again = await http()
       .post(`/games/${id}/finish`)
       .send({ attempts: 9 })
@@ -218,7 +226,7 @@ describe('Game and score API', () => {
   it('rejects saves after the save window', async () => {
     const id = await startGame();
     await http().post(`/games/${id}/finish`).send({ attempts: 9 }).expect(201);
-    db.games.get(id).finishedAt = new Date(Date.now() - 31 * 60 * 1000);
+    db.games.get(id)!.finishedAt = new Date(Date.now() - 31 * 60 * 1000);
     await http().post('/score').send({ gameId: id, name: 'Eden' }).expect(400);
   });
 

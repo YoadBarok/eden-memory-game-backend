@@ -3,11 +3,11 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { GameModule } from './game/game.module';
 import { ImagesModule } from './images/images.module';
-import { PrismaModule } from './prisma.module';
+import { DatabaseModule } from './database/database.module';
 import { ScoreModule } from './score/score.module';
 
 @Module({
-  imports: [PrismaModule, ScoreModule, GameModule, ImagesModule],
+  imports: [DatabaseModule, ScoreModule, GameModule, ImagesModule],
   controllers: [AppController],
   providers: [AppService],
 })

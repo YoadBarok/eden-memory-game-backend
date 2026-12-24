@@ -26,8 +26,7 @@ export const calculateScore = (seconds: number, attempts: number) =>
   Math.floor(MAX_SCORE / (Math.max(1, seconds) * Math.max(1, attempts)));
 
 export type GameEvaluation =
-  | { ok: true; seconds: number; score: number }
-  | { ok: false; reason: string };
+  { ok: true; seconds: number; score: number } | { ok: false; reason: string };
 
 /**
  * Checks a finished game against what is physically possible and, if it

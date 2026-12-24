@@ -5,5 +5,5 @@ export class FinishGameDto {
   @IsInt()
   @Min(1)
   @Max(MAX_ATTEMPTS)
-  attempts: number;
+  attempts!: number;
 }
