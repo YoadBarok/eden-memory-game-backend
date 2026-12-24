@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 export const configureApp = (app: INestApplication) => {
   app.enableCors({
     origin: process.env.FRONTEND_URL,
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'DELETE'],
   });
   // Reject unknown fields and wrong types on every request body.
   app.useGlobalPipes(
