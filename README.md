@@ -28,10 +28,29 @@ For local development clone the repo, create a postgresql DB and provide its com
 
   The ids are in `GET /score/top-ten`. Set `ADMIN_TOKEN` in the Vercel project; without it, deleting is disabled.
 
-## Database migrations
+## Database (Prisma 8)
 
-Migrations are not run automatically. After pulling a new one, apply it with the production `DATABASE_URL`:
+The schema is `prisma/schema.prisma`. All queries live in `src/database/` (`GameRepository`, `ScoreRepository`); the rest of the app never talks to the database directly.
+
+**Changing the schema:**
 
 ```sh
-npx prisma migrate deploy
+npx prisma contract emit                 # regenerates src/prisma/contract.* (commit them)
+npx prisma migration plan --name <what>  # writes a migration into migrations/app/ (commit it)
 ```
+
+**Applying migrations to production** is never automatic. After pulling a new one, run it with the production `DATABASE_URL`:
+
+```sh
+npx prisma db migrate --db "<production DATABASE_URL>"
+```
+
+## Tests
+
+```sh
+npm test         # unit and HTTP tests (in-memory, no database needed)
+npm run test:db  # repository tests against a real, empty Postgres:
+                 #   npx prisma db migrate --db "$TEST_DATABASE_URL" first (tables are wiped)
+```
+
+CI runs both, with a throwaway Postgres.
