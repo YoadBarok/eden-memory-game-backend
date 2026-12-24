@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "Family": {
+      "model": "Family",
+      "namespace": "public"
+    },
     "GameSession": {
       "model": "GameSession",
       "namespace": "public"
@@ -17,6 +21,79 @@
     "namespaces": {
       "public": {
         "models": {
+          "Family": {
+            "fields": {
+              "adminCodeHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/char@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamp-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "viewCodeHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/char@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "adminCodeHash": {
+                  "column": "adminCodeHash"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "viewCodeHash": {
+                  "column": "viewCodeHash"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Family"
+            }
+          },
           "GameSession": {
             "fields": {
               "attempts": {
@@ -203,6 +280,68 @@
       "public": {
         "entries": {
           "table": {
+            "Family": {
+              "columns": {
+                "adminCodeHash": {
+                  "codecId": "sql/char@1",
+                  "dataType": "pg/char",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamp-date@1",
+                  "dataType": "pg/timestamp",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "viewCodeHash": {
+                  "codecId": "sql/char@1",
+                  "dataType": "pg/char",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": ["adminCodeHash"],
+                  "name": "Family_adminCodeHash_key",
+                  "unique": true
+                },
+                {
+                  "columns": ["viewCodeHash"],
+                  "name": "Family_viewCodeHash_key",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": ["id"]
+              },
+              "uniques": []
+            },
             "GameSession": {
               "columns": {
                 "attempts": {
@@ -326,12 +465,37 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d7ec1c4cdf2691c79cbe192b950b3df3145e631652239e35dc6902f0e91edc75"
+    "storageHash": "14c5e575a4dd916adc72996de26af2a77f527a12efed7cc7c13d60e74be33047"
   },
   "execution": {
-    "executionHash": "09583d1f4305ace9944653ec900981a750bc7abec234dff7b946bb90fb50f7c1",
+    "executionHash": "7c12d8370d339a552014d9785b659b3cb8a33d531031c30848a59a2cfa2d9df4",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Family",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Family",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",

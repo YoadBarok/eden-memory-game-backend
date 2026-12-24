@@ -9,6 +9,7 @@ import {
   DatabaseService,
   sslFor,
 } from './database.service';
+import { FamilyRepository } from './family.repository';
 import { GameRepository } from './game.repository';
 import { ScoreRepository } from './score.repository';
 
@@ -20,19 +21,21 @@ describe('repositories (real database)', () => {
   let close: () => Promise<void>;
   let games: GameRepository;
   let scores: ScoreRepository;
+  let families: FamilyRepository;
 
   beforeAll(async () => {
     ({ db, close } = await createDatabase(url));
     const service = { db } as DatabaseService;
     games = new GameRepository(service);
     scores = new ScoreRepository(service);
+    families = new FamilyRepository(service);
   });
 
   afterAll(() => close());
 
   beforeEach(async () => {
     await db.execute(
-      db.raw.sql`TRUNCATE "Score", "GameSession" RESTART IDENTITY`
+      db.raw.sql`TRUNCATE "Score", "GameSession", "Family" RESTART IDENTITY`
         .affectedCount()
         .build(),
     );
@@ -158,5 +161,39 @@ describe('repositories (real database)', () => {
     expect(await scores.countHigher(4, 301)).toBe(1);
     expect(await scores.countHigher(4, 50)).toBe(4);
     expect(await scores.countHigher(4, 10_000)).toBe(0);
+  });
+
+  it('creates families and finds them by code hash', async () => {
+    const hashes = (n: string) => ({
+      viewCodeHash: n.repeat(64),
+      adminCodeHash: n.toUpperCase().repeat(64),
+    });
+    const baroks = await families.create('Baroks', hashes('a'));
+    const cousins = await families.create('Cousins', hashes('b'));
+    expect(baroks).toEqual({
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      name: 'Baroks',
+      createdAt: expect.any(Date),
+    });
+    expect((await families.findAll()).map((f) => f.name)).toEqual([
+      'Baroks',
+      'Cousins',
+    ]);
+    expect(await families.findByViewCode('b'.repeat(64))).toEqual(cousins);
+    expect(await families.findByAdminCode('A'.repeat(64))).toEqual(baroks);
+    expect(await families.findByViewCode('c'.repeat(64))).toBeNull();
+    expect(await families.findById(baroks.id)).toEqual(baroks);
+
+    expect(await families.replaceCodes(baroks.id, hashes('c'))).toBe(true);
+    expect(await families.findByViewCode('a'.repeat(64))).toBeNull();
+    expect(await families.findByViewCode('c'.repeat(64))).toEqual(baroks);
+    expect(
+      await families.replaceCodes(
+        '00000000-0000-4000-8000-000000000000',
+        hashes('d'),
+      ),
+    ).toBe(false);
+    // Codes are unique.
+    await expect(families.create('Copy', hashes('b'))).rejects.toThrow();
   });
 });

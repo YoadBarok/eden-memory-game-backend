@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d7ec1c4cdf2691c79cbe192b950b3df3145e631652239e35dc6902f0e91edc75'>;
+  StorageHashBase<'14c5e575a4dd916adc72996de26af2a77f527a12efed7cc7c13d60e74be33047'>;
 export type ExecutionHash =
-  ExecutionHashBase<'09583d1f4305ace9944653ec900981a750bc7abec234dff7b946bb90fb50f7c1'>;
+  ExecutionHashBase<'7c12d8370d339a552014d9785b659b3cb8a33d531031c30848a59a2cfa2d9df4'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -627,6 +627,14 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Family = {
+    adminCodeHash: FieldOutputTypes['public']['Family']['adminCodeHash'];
+    createdAt: FieldOutputTypes['public']['Family']['createdAt'];
+    id: FieldOutputTypes['public']['Family']['id'];
+    name: FieldOutputTypes['public']['Family']['name'];
+    viewCodeHash: FieldOutputTypes['public']['Family']['viewCodeHash'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_GameSession = {
     attempts: FieldOutputTypes['public']['GameSession']['attempts'];
     boardSize: FieldOutputTypes['public']['GameSession']['boardSize'];
@@ -651,6 +659,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Family: Models.public_Family;
     GameSession: Models.public_GameSession;
     Score: Models.public_Score;
   };
@@ -674,6 +683,63 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Family: {
+              columns: {
+                readonly adminCodeHash: {
+                  readonly dataType: 'pg/char';
+                  readonly codecId: 'sql/char@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'now()';
+                  };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 40 };
+                  readonly many: false;
+                };
+                readonly viewCodeHash: {
+                  readonly dataType: 'pg/char';
+                  readonly codecId: 'sql/char@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Family_adminCodeHash_key';
+                  readonly columns: readonly ['adminCodeHash'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'Family_viewCodeHash_key';
+                  readonly columns: readonly ['viewCodeHash'];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly GameSession: {
               columns: {
                 readonly attempts: {
@@ -802,6 +868,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Family: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Family';
+    };
     readonly GameSession: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'GameSession';
@@ -815,6 +885,61 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Family: {
+            readonly fields: {
+              readonly adminCodeHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/char@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/uuid@1';
+                };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
+              };
+              readonly viewCodeHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/char@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Family';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly adminCodeHash: { readonly column: 'adminCodeHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly viewCodeHash: { readonly column: 'viewCodeHash' };
+              };
+            };
+          };
           readonly GameSession: {
             readonly fields: {
               readonly attempts: {
@@ -988,6 +1113,29 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Family';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'uuidv4';
+            readonly kind: 'generator';
+          };
+          readonly ref: {
+            readonly entry: 'Family';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'uuidv4';

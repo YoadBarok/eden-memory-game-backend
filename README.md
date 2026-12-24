@@ -6,18 +6,21 @@ For local development clone the repo, create a postgresql DB and provide its com
 
 ## API
 
-| Endpoint                 | What it does                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `GET /images`            | Emoji used for the cards                                                                             |
-| `POST /games`            | `{ boardSize: 4 \| 6 }` → `{ id }`. Starts a game; the server records the start time                 |
-| `POST /games/:id/finish` | `{ attempts }` → `{ score, seconds, attempts, rank }`. Scores the game with the server-measured time |
-| `POST /score`            | `{ gameId, name }`. Saves a finished game to the leaderboard, once                                   |
-| `GET /score/top-ten`     | Top 10 per board size                                                                                |
-| `DELETE /score/:id`      | Removes a leaderboard entry. Needs the `x-admin-token` header (see below)                            |
-| `GET /photos`            | Family photo ids. Needs `x-family-code` (or the admin token)                                         |
-| `GET /photos/:id`        | One family photo. Needs `x-family-code` (or the admin token)                                         |
-| `POST /photos`           | Uploads a photo (multipart field `photo`, JPEG/PNG/WebP, max 2 MB, max 100 photos). Admin token      |
-| `DELETE /photos/:id`     | Removes a photo. Admin token                                                                         |
+| Endpoint                   | What it does                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /images`              | Emoji used for the cards                                                                                |
+| `POST /games`              | `{ boardSize: 4 \| 6 }` → `{ id }`. Starts a game; the server records the start time                    |
+| `POST /games/:id/finish`   | `{ attempts }` → `{ score, seconds, attempts, rank }`. Scores the game with the server-measured time    |
+| `POST /score`              | `{ gameId, name }`. Saves a finished game to the leaderboard, once                                      |
+| `GET /score/top-ten`       | Top 10 per board size                                                                                   |
+| `DELETE /score/:id`        | Removes a leaderboard entry. Needs the `x-admin-token` header (see below)                               |
+| `GET /photos`              | The family's name and photo ids. Needs `x-family-code` (or `x-family-admin-code`)                       |
+| `GET /photos/:id`          | One of the family's photos. Same codes                                                                  |
+| `POST /photos`             | Uploads a photo (multipart `photo`, JPEG/PNG/WebP, max 2 MB, max 100 per family). `x-family-admin-code` |
+| `DELETE /photos/:id`       | Removes one of the family's photos. `x-family-admin-code`                                               |
+| `GET /families`            | Owner: all families with photo counts. Needs `x-admin-token`                                            |
+| `POST /families`           | Owner: `{ name }` → the new family with its two codes (shown once). `x-admin-token`                     |
+| `POST /families/:id/codes` | Owner: new codes for a family; the old ones stop working. `x-admin-token`                               |
 
 ## Leaderboard protection
 
@@ -32,14 +35,13 @@ For local development clone the repo, create a postgresql DB and provide its com
 
   The ids are in `GET /score/top-ten`. Set `ADMIN_TOKEN` in the Vercel project; without it, deleting is disabled.
 
-## Family photos
+## Families and their photos
 
-Photos live in a **private** Vercel Blob store (`eden-family-photos`, connected to this project, which sets `BLOB_READ_WRITE_TOKEN`). They have no public URL: the API serves them only with the family code.
+Each family has its own private photos, in its own folder of the private Vercel Blob store (`eden-family-photos`, connected to this project, which sets `BLOB_READ_WRITE_TOKEN`). Photos have no public URL; the API serves them only with that family's code.
 
-- `FAMILY_CODE`: for viewing. Each phone enters it once in the game.
-- `ADMIN_TOKEN`: for uploading and deleting, in the game's photo manager (`/#/photos`).
-
-With neither set, the photo endpoints are disabled.
+- **Families are created by the owner** on the game's owner page (`/#/families`), with `ADMIN_TOKEN`. There is no public sign-up.
+- **Each family gets two codes:** a viewing code, entered once per phone, and a photo-manager code for uploading and deleting (`/#/photos`). Only SHA-256 hashes of the codes are stored, so they're shown once; the owner can issue new ones.
+- The leaderboard is shared by everyone.
 
 ## Database (Prisma 8)
 
